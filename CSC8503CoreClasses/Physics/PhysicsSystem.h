@@ -1,6 +1,7 @@
 #pragma once
 #include "GameWorld.h"
 #include "./Collision/CollisionDetection.h"
+#include "./Collision/QuadTree.h"
 
 namespace NCL {
 	namespace CSC8503 {
