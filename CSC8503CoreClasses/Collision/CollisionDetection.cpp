@@ -288,12 +288,6 @@ bool CollisionDetection::AABBIntersection(
 }
 
 //Sphere / Sphere Collision
-bool CollisionDetection::SphereIntersection(const SphereVolume& volumeA, const Transform& worldTransformA,
-	const SphereVolume& volumeB, const Transform& worldTransformB, CollisionInfo& collisionInfo) {
-	return false;
-}
-
-//AABB - Sphere Collision
 bool CollisionDetection::SphereIntersection(
 	const SphereVolume& volumeA, const Transform& worldTransformA,
 	const SphereVolume& volumeB, const Transform& worldTransformB,

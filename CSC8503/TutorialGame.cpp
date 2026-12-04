@@ -304,7 +304,7 @@ void TutorialGame::InitWorld() {
 
 	//InitMixedGridWorld(10, 10, 3.5f, 3.5f);
 
-	InitGameExamples();
+	InitMixedGridWorld(10, 10, 5, 5);
 	InitDefaultFloor();
 }
 
