@@ -31,10 +31,31 @@
 using namespace NCL;
 using namespace CSC8503;
 
+vector <Vector3> testNodes;
+
 void TestPathfinding() {
+	NavigationGrid grid("TestGrid1.txt");
+
+	NavigationPath outPath;
+
+	Vector3 startPos(80, 0, 10);
+	Vector3 endPos(80, 0, 80);
+
+	bool found = grid.FindPath(startPos, endPos, outPath);
+
+	Vector3 pos;
+	while (outPath.PopWaypoint(pos)) {
+		testNodes.push_back(pos);
+	}
 }
 
 void DisplayPathfinding() {
+	for (int i = 1; i < testNodes.size(); ++i) {
+		Vector3 a = testNodes[i - 1];
+		Vector3 b = testNodes[i];
+
+		Debug::DrawLine(a, b, Vector4(0, 1, 0, 1));
+	}
 }
 
 void TestStateMachine() {
@@ -47,10 +68,10 @@ The main function should look pretty familar to you!
 We make a window, and then go into a while loop that repeatedly
 runs our 'game' until we press escape. Instead of making a 'renderer'
 and updating it, we instead make a whole game, and repeatedly update that,
-instead. 
+instead.
 
 This time, we've added some extra functionality to the window class - we can
-hide or show the 
+hide or show the
 
 */
 int main() {
@@ -63,11 +84,11 @@ int main() {
 		.windowTitle = "CSC8503 Game technology!",
 	};
 
-	Window*w = Window::CreateGameWindow(windotInit);
+	Window* w = Window::CreateGameWindow(windotInit);
 
 	if (!w->HasInitialised()) {
 		return -1;
-	}	
+	}
 
 	w->ShowOSPointer(false);
 	w->LockMouseToWindow(true);
@@ -121,6 +142,8 @@ int main() {
 		world->UpdateWorld(dt);
 		physics->Update(dt);
 		game->PostPhysicsUpdate();
+
+		DisplayPathfinding();
 
 		renderer->RenderFrame(dt);
 
