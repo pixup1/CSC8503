@@ -152,6 +152,10 @@ void TutorialGame::UpdateGame(float dt) {
 		}
 	}
 
+	if (testStateObject) {
+		testStateObject->Update(dt);
+	}
+
 	Debug::DrawLine(Vector3(), Vector3(100, 0, 0), Vector4(1, 0, 0, 1));
 	Debug::DrawLine(Vector3(), Vector3(0, 100, 0), Vector4(0, 1, 0, 1));
 	Debug::DrawLine(Vector3(), Vector3(0, 0, 100), Vector4(0, 0, 1, 1));
@@ -303,6 +307,8 @@ void TutorialGame::InitWorld() {
 	physics.Clear();
 
 	//InitMixedGridWorld(10, 10, 3.5f, 3.5f);
+
+	testStateObject = AddStateObjectToWorld(Vector3(0, 10, 0));
 
 	InitMixedGridWorld(10, 10, 5, 5);
 	InitDefaultFloor();
@@ -487,6 +493,31 @@ GameObject* TutorialGame::AddEnemyVehicleToWorld(const Vector3& position) {
 	world.AddGameObject(character);
 
 	return character;
+}
+
+StateGameObject* TutorialGame::AddStateObjectToWorld(const Vector3& position) {
+	float meshSize = 2.0f;
+	float inverseMass = 0.5f;
+
+	StateGameObject* stateObj = new StateGameObject();
+
+	AABBVolume* volume = new AABBVolume(Vector3(0.3f, 0.9f, 0.3f) * meshSize);
+	stateObj->SetBoundingVolume(volume);
+
+	stateObj->GetTransform()
+		.SetScale(Vector3(meshSize, meshSize, meshSize))
+		.SetPosition(position);
+
+	stateObj->SetRenderObject(new RenderObject(stateObj->GetTransform(), cubeMesh, checkerMaterial));
+
+	stateObj->SetPhysicsObject(new PhysicsObject(stateObj->GetTransform(), stateObj->GetBoundingVolume()));
+
+	stateObj->GetPhysicsObject()->SetInverseMass(inverseMass);
+	stateObj->GetPhysicsObject()->InitSphereInertia();
+
+	world.AddGameObject(stateObj);
+
+	return stateObj;
 }
 
 void TutorialGame::InitDefaultFloor() {
