@@ -312,7 +312,7 @@ int main() {
 	c->MapAxis(3, "XLook");
 	c->MapAxis(4, "YLook");
 
-#define GAME TutorialGame
+#define GAME NetworkedGame
 
 	std::unique_ptr<GAME> game = std::make_unique<GAME>(*world, *renderer, *physics, *c);
 
