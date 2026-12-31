@@ -33,7 +33,8 @@ namespace NCL::CSC8503 {
 		char	buttonstates[8] = { 0 };
 
 		ClientPacket() {
-			size = sizeof(ClientPacket);
+			type = Received_State;
+			size = sizeof(ClientPacket) - sizeof(GamePacket);
 		}
 	};
 
@@ -41,6 +42,8 @@ namespace NCL::CSC8503 {
 	public:
 		NetworkObject(GameObject& o, int id);
 		virtual ~NetworkObject();
+
+		int GetNetworkID() const { return networkID; }
 
 		//Called by clients
 		virtual bool ReadPacket(GamePacket& p);

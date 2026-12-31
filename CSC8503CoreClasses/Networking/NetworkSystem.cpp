@@ -109,6 +109,12 @@ void NetworkSystem::BroadcastServerPacket(GamePacket& packet) {
 
 void NetworkSystem::SendServerPacket(GamePacket& packet, int toPeer) {
 	ENetPacket* dataPacket = enet_packet_create(&packet, packet.GetTotalSize(), 0);
-	//dataPacket
-	enet_peer_send(clientPeer, 0, dataPacket);
+	for (size_t i = 0; i < serverHandle->peerCount; ++i) {
+		ENetPeer* peer = &serverHandle->peers[i];
+		if (peer->incomingPeerID == toPeer) {
+			enet_peer_send(peer, 0, dataPacket);
+			return;
+		}
+	}
+	enet_packet_destroy(dataPacket);
 }

@@ -18,7 +18,7 @@ namespace NCL {
 
 			void UpdateGame(float dt) override;
 
-			void SpawnPlayer();
+			NetworkPlayer* SpawnPlayer(int playerID = -1);
 
 			void StartLevel();
 
@@ -36,7 +36,11 @@ namespace NCL {
 			std::map<int, int> stateIDs;
 
 			float timeToNextPacket;
+			float ackTimer;
 			int packetsToSnapshot;
+			int receivedStateID;
+			int localPlayerID;
+			bool levelStarted;
 
 			std::vector<NetworkObject*> networkObjects;
 
