@@ -1,0 +1,14 @@
+NCL::Rendering::OGLRenderer::InitWithWin32 Initialised OpenGL 4.6 rendering context
+Reading Vertex shader debug.vert
+Reading Fragment shader debug.frag
+Shader loaded!
+Reading Vertex shader shadow.vert
+Reading Fragment shader shadow.frag
+Shader loaded!
+Reading Vertex shader scene.vert
+Reading Fragment shader scene.frag
+Shader loaded!
+Reading Vertex shader skybox.vert
+Reading Fragment shader skybox.frag
+Shader loaded!
+Skipping large time delta

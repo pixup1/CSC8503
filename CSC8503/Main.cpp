@@ -277,7 +277,7 @@ int main() {
 	NCL::WindowInitialisation windotInit{
 		.width = 1280,
 		.height = 720,
-		.windowTitle = "CSC8503 Game technology!",
+		.windowTitle = "GTA 64",
 	};
 
 	Window* w = Window::CreateGameWindow(windotInit);

@@ -7,12 +7,13 @@
 #include "../GLTFLoader/GLTFLoader.h"
 
 #include "GameTechRendererInterface.h"
+#include "Controller.h"
 
 namespace NCL {
 	namespace CSC8503 {
 		class TutorialGame		{
 		public:
-			TutorialGame(GameWorld& gameWorld, GameTechRendererInterface& renderer, PhysicsSystem& physics, Controller& gameController);
+			TutorialGame(GameWorld& gameWorld, GameTechRendererInterface& renderer, PhysicsSystem& physics, Controller& controller);
 			~TutorialGame();
 
 			virtual void UpdateGame(float dt);
@@ -64,6 +65,7 @@ namespace NCL {
 
 			bool useGravity;
 			bool inSelectionMode;
+			bool freeCamera;
 
 			float		forceMagnitude;
 
@@ -78,8 +80,11 @@ namespace NCL {
 			Rendering::Texture* glassTex	= nullptr;
 
 			//Coursework Meshes
+			Rendering::GLTFScene level;
+
 			Rendering::GLTFScene playerChar;
 			Rendering::GLTFScene playerVehicle;
+			GameObject* playerVehicleObject;
 
 			Rendering::Mesh* enemyMesh		= nullptr;
 			Rendering::GLTFScene enemyVehicle;
@@ -95,7 +100,7 @@ namespace NCL {
 
 			//Coursework Additional functionality	
 			GameObject* lockedObject	= nullptr;
-			Vector3 lockedOffset		= Vector3(0, 14, 20);
+			Vector3 lockedOffset		= Vector3(0, 6, 20);
 			void LockCameraToObject(GameObject* o) {
 				lockedObject = o;
 			}

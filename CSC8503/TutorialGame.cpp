@@ -9,20 +9,28 @@
 #include "RenderObject.h"
 #include "GLTFRenderObject.h"
 #include "StateGameObject.h"
+#include "Window.h"
 
 using namespace NCL;
 using namespace CSC8503;
 
-TutorialGame::TutorialGame(GameWorld& inWorld, GameTechRendererInterface& inRenderer, PhysicsSystem& inPhysics, Controller& gameController)
+TutorialGame::TutorialGame(GameWorld& inWorld, GameTechRendererInterface& inRenderer, PhysicsSystem& inPhysics, Controller& inController)
 	: world(inWorld),
 	renderer(inRenderer),
 	physics(inPhysics),
-	controller(gameController)
+	controller(inController)
 {
 	forceMagnitude = 10.0f;
-	useGravity = false;
+	useGravity = true;
+	inPhysics.UseGravity(useGravity);
 	inSelectionMode = false;
+	freeCamera = false;
 
+	controller.MapAxis(3, "XLook");
+	controller.MapAxis(4, "YLook");
+	controller.MapAxis(2, "Forward");
+	controller.MapAxis(0, "Sidestep");
+	controller.MapAxis(1, "UpDown");
 	world.GetMainCamera().SetController(controller);
 
 	world.SetSunPosition({ -200.0f, 60.0f, -200.0f });
@@ -36,9 +44,14 @@ TutorialGame::TutorialGame(GameWorld& inWorld, GameTechRendererInterface& inRend
 	checkerTex = renderer.LoadTexture("checkerboard.png");
 	glassTex = renderer.LoadTexture("stainedglass.png");
 
+	renderer.LoadGLTF("Level.gltf", level);
 
 	renderer.LoadGLTF("CesiumMan/CesiumMan.glTF", playerChar);
-	renderer.LoadGLTF("CesiumMilkTruck/CesiumMilkTruck.glTF", playerVehicle);
+	renderer.LoadGLTF("CesiumMilkTruck/v2.glTF", playerVehicle);
+	//const Matrix4 vehicleAxisCorrection = Matrix::Rotation(180.0f, Vector3(0, 1, 0));
+	//for (auto& node : playerVehicle.sceneNodes) {
+	//	node.worldMatrix = vehicleAxisCorrection * node.worldMatrix;
+	//}
 
 	renderer.LoadGLTF("car/sportcar.017.gltf", enemyVehicle);
 	enemyMesh = renderer.LoadMesh("Role_T.msh");
@@ -102,12 +115,12 @@ TutorialGame::~TutorialGame() {
 }
 
 void TutorialGame::UpdateGame(float dt) {
-	if (!inSelectionMode) {
+	if (freeCamera && !inSelectionMode) {
 		world.GetMainCamera().UpdateCamera(dt);
 	}
-	if (lockedObject != nullptr) {
+	if (lockedObject != nullptr && !freeCamera) {
 		Vector3 objPos = lockedObject->GetTransform().GetPosition();
-		Vector3 camPos = objPos + lockedOffset;
+		Vector3 camPos = objPos + lockedObject->GetTransform().GetOrientation() * lockedOffset;
 
 		Matrix4 temp = Matrix::View(camPos, objPos, Vector3(0, 1, 0));
 
@@ -119,6 +132,27 @@ void TutorialGame::UpdateGame(float dt) {
 		world.GetMainCamera().SetPosition(camPos);
 		world.GetMainCamera().SetPitch(angles.x);
 		world.GetMainCamera().SetYaw(angles.y);
+	}
+
+	if (playerVehicleObject && !freeCamera) {
+		PhysicsObject* playerPhysics = playerVehicleObject->GetPhysicsObject();
+		Vector3 forward = playerVehicleObject->GetTransform().GetOrientation() * Vector3(0, 0, -100);
+		if (Window::GetKeyboard()->KeyDown(KeyCodes::W)) {
+			playerPhysics->AddForce(forward);
+		}
+		if (Window::GetKeyboard()->KeyDown(KeyCodes::S)) {
+			playerPhysics->AddForce(-forward);
+		}
+		if (Window::GetKeyboard()->KeyDown(KeyCodes::A)) {
+			playerPhysics->AddTorque(Vector3(0, 6.5, 0));
+		}
+		if (Window::GetKeyboard()->KeyDown(KeyCodes::D)) {
+			playerPhysics->AddTorque(Vector3(0, -6.5, 0));
+		}
+		if (Window::GetKeyboard()->KeyPressed(KeyCodes::SPACE)) {
+			//TODO: check if touching ground
+			playerPhysics->AddForce(Vector3(0, 1000, 0));
+		}
 	}
 
 	UpdateKeys();
@@ -171,9 +205,9 @@ Should remove the appearance of jerky movement when the camera is locked to a ch
 Should? As if I've actually tested this.
 */
 void TutorialGame::PostPhysicsUpdate() {
-	if (lockedObject != nullptr) {
-		Vector3 objPos = lockedObject->GetTransform().GetPosition();
-		Vector3 camPos = objPos + lockedOffset;
+	if (lockedObject != nullptr && !freeCamera) {
+		Vector3 objPos = lockedObject->GetTransform().GetPosition() + Vector3(0, 1.2f, 0);
+		Vector3 camPos = objPos + lockedObject->GetTransform().GetOrientation() * lockedOffset;
 
 		Matrix4 temp = Matrix::View(camPos, objPos, Vector3(0, 1, 0));
 
@@ -189,19 +223,23 @@ void TutorialGame::PostPhysicsUpdate() {
 }
 
 void TutorialGame::UpdateKeys() {
+	if (Window::GetKeyboard()->KeyPressed(KeyCodes::C)) {
+		freeCamera = !freeCamera;
+	}
+
 	if (Window::GetKeyboard()->KeyPressed(KeyCodes::F1)) {
 		InitWorld(); //We can reset the simulation at any time with F1
 		selectionObject = nullptr;
 	}
 
-	if (Window::GetKeyboard()->KeyPressed(KeyCodes::F2)) {
-		InitCamera(); //F2 will reset the camera to a specific default place
-	}
+	//if (Window::GetKeyboard()->KeyPressed(KeyCodes::F2)) {
+	//	InitCamera(); //F2 will reset the camera to a specific default place
+	//}
 
-	if (Window::GetKeyboard()->KeyPressed(KeyCodes::G)) {
-		useGravity = !useGravity; //Toggle gravity!
-		physics.UseGravity(useGravity);
-	}
+	//if (Window::GetKeyboard()->KeyPressed(KeyCodes::G)) {
+	//	useGravity = !useGravity; //Toggle gravity!
+	//	physics.UseGravity(useGravity);
+	//}
 	//Running certain physics updates in a consistent order might cause some
 	//bias in the calculations - the same objects might keep 'winning' the constraint
 	//allowing the other one to stretch too much etc. Shuffling the order so that it
@@ -299,7 +337,7 @@ void TutorialGame::InitCamera() {
 	world.GetMainCamera().SetPitch(-15.0f);
 	world.GetMainCamera().SetYaw(315.0f);
 	world.GetMainCamera().SetPosition(Vector3(-60, 40, 60));
-	lockedObject = nullptr;
+	lockedObject = playerVehicleObject;
 }
 
 void TutorialGame::InitWorld() {
@@ -308,10 +346,20 @@ void TutorialGame::InitWorld() {
 
 	//InitMixedGridWorld(10, 10, 3.5f, 3.5f);
 
+	GameObject* levelObject = new GameObject("Level");
+	levelObject->GetTransform().SetPosition(Vector3());
+	levelObject->SetRenderObject(new GLTFRenderObject(levelObject->GetTransform(), level));
+	PhysicsObject* levelPhysics = new PhysicsObject(levelObject->GetTransform(), nullptr);
+	levelPhysics->SetInverseMass(0); // Static level object
+	levelObject->SetPhysicsObject(levelPhysics);
+	//world.AddGameObject(levelObject);
+
 	testStateObject = AddStateObjectToWorld(Vector3(0, 10, 0));
 
-	InitMixedGridWorld(10, 10, 5, 5);
+	//InitMixedGridWorld(10, 10, 5, 5);
 	InitDefaultFloor();
+
+	InitGameExamples();
 }
 
 /*
@@ -422,7 +470,7 @@ GameObject* TutorialGame::AddPlayerVehicleToWorld(const Vector3& position) {
 	float inverseMass = 0.5f;
 
 	GameObject* player = new GameObject();
-	SphereVolume* volume = new SphereVolume(1.0f);
+	AABBVolume* volume = new AABBVolume(Vector3(2.26f, 2.58f, 4.87f));
 
 	player->SetBoundingVolume(volume);
 
@@ -435,7 +483,7 @@ GameObject* TutorialGame::AddPlayerVehicleToWorld(const Vector3& position) {
 	player->SetPhysicsObject(new PhysicsObject(player->GetTransform(), player->GetBoundingVolume()));
 
 	player->GetPhysicsObject()->SetInverseMass(inverseMass);
-	player->GetPhysicsObject()->InitSphereInertia();
+	player->GetPhysicsObject()->InitCubeInertia();
 
 	world.AddGameObject(player);
 
@@ -526,7 +574,8 @@ void TutorialGame::InitDefaultFloor() {
 
 void TutorialGame::InitGameExamples() {
 	AddPlayerToWorld(Vector3(0, 5, 0));
-	AddPlayerVehicleToWorld(Vector3(15, 5, 0));
+	playerVehicleObject = AddPlayerVehicleToWorld(Vector3(15, 5, 0));
+	LockCameraToObject(playerVehicleObject);
 
 	AddEnemyToWorld(Vector3(30, 5, 0));
 	AddEnemyVehicleToWorld(Vector3(45, 5, 0));

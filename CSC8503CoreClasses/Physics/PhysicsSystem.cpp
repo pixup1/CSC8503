@@ -435,7 +435,10 @@ ones in the next 'game' frame.
 void PhysicsSystem::ClearForces() {
 	gameWorld.OperateOnContents(
 		[](GameObject* o) {
-			o->GetPhysicsObject()->ClearForces();
+			PhysicsObject* physics = o->GetPhysicsObject();
+			if (physics != nullptr) {
+				physics->ClearForces();
+			}
 		}
 	);
 }
