@@ -275,8 +275,9 @@ int main() {
 	//TestBehaviourTree();
 
 	NCL::WindowInitialisation windotInit{
-		.width = 1280,
-		.height = 720,
+		.width = 1920,
+		.height = 1080,
+		//.fullScreen = true,
 		.windowTitle = "GTA 64",
 	};
 

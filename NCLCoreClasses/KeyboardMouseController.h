@@ -6,6 +6,9 @@ Use as you see fit!
 Comments and queries to: richard-gordon.davison AT ncl.ac.uk
 https://research.ncl.ac.uk/game/
 */
+#ifndef NCL_KEYBOARDMOUSECONTROLLER_H
+#define NCL_KEYBOARDMOUSECONTROLLER_H
+
 #include "Controller.h"
 
 namespace NCL {
@@ -38,3 +41,4 @@ namespace NCL {
 		const Mouse&		mouse;
 	};
 }
+#endif

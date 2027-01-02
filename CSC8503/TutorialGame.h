@@ -39,6 +39,8 @@ namespace NCL {
 
 			void ObjectTest();
 
+			void InitLevel();
+
 			void InitDefaultFloor();
 
 			bool SelectObject();
@@ -47,6 +49,8 @@ namespace NCL {
 			void LockedObjectMovement();
 
 			void BridgeConstraintTest();
+
+			GameObject* AddEmptyCollider(const Vector3& position, Vector3 dimensions, float inverseMass = 0.0f);
 
 			GameObject* AddFloorToWorld(const Vector3& position);
 			GameObject* AddSphereToWorld(const Vector3& position, float radius, float inverseMass = 10.0f);
@@ -66,6 +70,8 @@ namespace NCL {
 			bool useGravity;
 			bool inSelectionMode;
 			bool freeCamera;
+
+			int score;
 
 			float		forceMagnitude;
 
@@ -100,7 +106,7 @@ namespace NCL {
 
 			//Coursework Additional functionality	
 			GameObject* lockedObject	= nullptr;
-			Vector3 lockedOffset		= Vector3(0, 6, 20);
+			Vector3 lockedOffset		= Vector3(0, 4, 14);
 			void LockCameraToObject(GameObject* o) {
 				lockedObject = o;
 			}

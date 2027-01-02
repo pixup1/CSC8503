@@ -168,9 +168,9 @@ void GameTechOpenGLRenderer::BuildObjectList() {
 
 	gameWorld.OperateOnContents(
 		[&](GameObject* o) {
-			if (o->IsActive()) {
-				RenderObject* g = o->GetRenderObject();
-
+			RenderObject* g = o->GetRenderObject();
+			
+			if (o->IsActive() && g != nullptr) {
 				GameTechMaterial m = g->GetMaterial();
 
 				if (m.type == MaterialType::Opaque) {
@@ -238,11 +238,28 @@ void GameTechOpenGLRenderer::ShadowMapPass() {
 		RenderOpaqueObject(this, i);
 	}
 	for (const auto& i : activeGLTFObjects) {
-		Matrix4 modelMatrix = (*i).GetTransform().GetMatrix();
-		Matrix4 mvpMatrix = mvMatrix * modelMatrix;
-		glUniformMatrix4fv(mvpLocation, 1, false, (float*)&mvpMatrix);
+		const GLTFRenderObject* gltf = dynamic_cast<const GLTFRenderObject*>(i);
+		if (!gltf) {
+			continue;
+		}
 
-		RenderGLTFObject(this, i);
+		GLTFScene* scene = gltf->GetScene();
+		glUniform1i(animLocation, 0);
+		for (const auto& node : scene->sceneNodes) {
+			if (node.meshID < 0) {
+				continue;
+			}
+
+			OGLMesh* mesh = (OGLMesh*)scene->meshes[node.meshID].get();
+			Matrix4 modelMatrix = i->GetTransform().GetMatrix() * node.worldMatrix;
+			Matrix4 mvpMatrix = mvMatrix * modelMatrix;
+			glUniformMatrix4fv(mvpLocation, 1, false, (float*)&mvpMatrix);
+
+			BindMesh(*mesh);
+			for (int subMesh = 0; subMesh < mesh->GetSubMeshCount(); ++subMesh) {
+				DrawBoundMesh(subMesh);
+			}
+		}
 	}
 
 	glViewport(0, 0, windowSize.x, windowSize.y);
@@ -295,6 +312,7 @@ void GameTechOpenGLRenderer::RenderGLTFObject(GameTechOpenGLRenderer* renderer, 
 				Matrix4 modelMat = o->GetTransform().GetMatrix() * node.worldMatrix;
 
 				renderer->SendUniform("modelMatrix", modelMat);
+				renderer->SendUniform("shadowMatrix", renderer->shadowMatrix * modelMat);
 
 				renderer->BindMesh(*m);
 				int layerCount = m->GetSubMeshCount();

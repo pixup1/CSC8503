@@ -19,15 +19,15 @@ namespace NCL {
 			Effect
 		};
 
-		struct GameTechMaterial
-		{
-			MaterialType	type	= MaterialType::Opaque;
-			Texture* diffuseTex		= nullptr;
-			Texture* bumpTex		= nullptr;
-//Quick hack for multi layer materials!
-//If this isn't empty, the renderer will source all of its textures from here...
-			std::vector< GameTechMaterial> meshLayers; 
-		};
+						struct GameTechMaterial
+						{
+							MaterialType	type	= MaterialType::Opaque;
+							Texture* diffuseTex		= nullptr;
+							Texture* bumpTex		= nullptr;
+					//Quick hack for multi layer materials!
+					//If this isn't empty, the renderer will source all of its textures from here...
+							std::vector< GameTechMaterial> meshLayers;
+						};
 
 		class RenderObject
 		{

@@ -26,6 +26,8 @@ TutorialGame::TutorialGame(GameWorld& inWorld, GameTechRendererInterface& inRend
 	inSelectionMode = false;
 	freeCamera = false;
 
+	score = 0;
+
 	controller.MapAxis(3, "XLook");
 	controller.MapAxis(4, "YLook");
 	controller.MapAxis(2, "Forward");
@@ -137,32 +139,32 @@ void TutorialGame::UpdateGame(float dt) {
 	if (playerVehicleObject && !freeCamera) {
 		PhysicsObject* playerPhysics = playerVehicleObject->GetPhysicsObject();
 		Vector3 forward = playerVehicleObject->GetTransform().GetOrientation() * Vector3(0, 0, -100);
-		if (Window::GetKeyboard()->KeyDown(KeyCodes::W)) {
+		if ((Window::GetKeyboard()->KeyDown(KeyCodes::W) || Window::GetKeyboard()->KeyDown(KeyCodes::UP)) && Vector::Dot(playerPhysics->GetLinearVelocity(), forward) < 4000) {
 			playerPhysics->AddForce(forward);
 		}
-		if (Window::GetKeyboard()->KeyDown(KeyCodes::S)) {
-			playerPhysics->AddForce(-forward);
+		if ((Window::GetKeyboard()->KeyDown(KeyCodes::S) || Window::GetKeyboard()->KeyDown(KeyCodes::DOWN)) && Vector::Dot(playerPhysics->GetLinearVelocity(), forward) > -800) {
+			playerPhysics->AddForce(-forward * 0.5f);
 		}
-		if (Window::GetKeyboard()->KeyDown(KeyCodes::A)) {
+		if ((Window::GetKeyboard()->KeyDown(KeyCodes::A) || Window::GetKeyboard()->KeyDown(KeyCodes::LEFT)) && playerPhysics->GetAngularVelocity().y < 5) {
 			playerPhysics->AddTorque(Vector3(0, 6.5, 0));
 		}
-		if (Window::GetKeyboard()->KeyDown(KeyCodes::D)) {
+		if ((Window::GetKeyboard()->KeyDown(KeyCodes::D) || Window::GetKeyboard()->KeyDown(KeyCodes::RIGHT)) && playerPhysics->GetAngularVelocity().y > -5) {
 			playerPhysics->AddTorque(Vector3(0, -6.5, 0));
 		}
 		if (Window::GetKeyboard()->KeyPressed(KeyCodes::SPACE)) {
 			//TODO: check if touching ground
-			playerPhysics->AddForce(Vector3(0, 1000, 0));
+			//playerPhysics->AddForce(Vector3(0, 1000, 0));
 		}
 	}
 
 	UpdateKeys();
 
-	if (useGravity) {
-		Debug::Print("(G)ravity on", Vector2(5, 95), Debug::RED);
-	}
-	else {
-		Debug::Print("(G)ravity off", Vector2(5, 95), Debug::RED);
-	}
+	//if (useGravity) {
+	//	Debug::Print("(G)ravity on", Vector2(5, 95), Debug::RED);
+	//}
+	//else {
+	//	Debug::Print("(G)ravity off", Vector2(5, 95), Debug::RED);
+	//}
 
 	RayCollision closestCollision;
 
@@ -186,16 +188,18 @@ void TutorialGame::UpdateGame(float dt) {
 		}
 	}
 
-	if (testStateObject) {
+	if (testStateObject != nullptr) {
 		testStateObject->Update(dt);
 	}
 
-	Debug::DrawLine(Vector3(), Vector3(100, 0, 0), Vector4(1, 0, 0, 1));
-	Debug::DrawLine(Vector3(), Vector3(0, 100, 0), Vector4(0, 1, 0, 1));
-	Debug::DrawLine(Vector3(), Vector3(0, 0, 100), Vector4(0, 0, 1, 1));
+	Debug::Print("Score: " + std::to_string(score), Vector2(5, 95));
 
-	SelectObject();
-	MoveSelectedObject();
+	//Debug::DrawLine(Vector3(), Vector3(100, 0, 0), Vector4(1, 0, 0, 1));
+	//Debug::DrawLine(Vector3(), Vector3(0, 100, 0), Vector4(0, 1, 0, 1));
+	//Debug::DrawLine(Vector3(), Vector3(0, 0, 100), Vector4(0, 0, 1, 1));
+
+	//SelectObject();
+	//MoveSelectedObject();
 }
 /*
 This is called after the game + physics have ran, but BEFORE rendering occurs
@@ -258,12 +262,12 @@ void TutorialGame::UpdateKeys() {
 		world.ShuffleObjects(false);
 	}
 
-	if (lockedObject) {
-		LockedObjectMovement();
-	}
-	else {
-		DebugObjectMovement();
-	}
+	//if (lockedObject) {
+	//	LockedObjectMovement();
+	//}
+	//else {
+	//	DebugObjectMovement();
+	//}
 }
 
 void TutorialGame::LockedObjectMovement() {
@@ -346,20 +350,63 @@ void TutorialGame::InitWorld() {
 
 	//InitMixedGridWorld(10, 10, 3.5f, 3.5f);
 
+	//testStateObject = AddStateObjectToWorld(Vector3(0, 10, 0));
+	testStateObject = nullptr;
+
+	//InitMixedGridWorld(10, 10, 5, 5);
+	//InitDefaultFloor();
+
+	InitLevel();
+
+	InitGameExamples();
+}
+
+void TutorialGame::InitLevel() {
 	GameObject* levelObject = new GameObject("Level");
 	levelObject->GetTransform().SetPosition(Vector3());
 	levelObject->SetRenderObject(new GLTFRenderObject(levelObject->GetTransform(), level));
-	PhysicsObject* levelPhysics = new PhysicsObject(levelObject->GetTransform(), nullptr);
-	levelPhysics->SetInverseMass(0); // Static level object
+	AABBVolume* volume = new AABBVolume(Vector3(0, 0, 0));
+	levelObject->SetBoundingVolume(volume);
+	PhysicsObject* levelPhysics = new PhysicsObject(levelObject->GetTransform(), volume);
+	levelPhysics->SetInverseMass(0);
 	levelObject->SetPhysicsObject(levelPhysics);
-	//world.AddGameObject(levelObject);
+	world.AddGameObject(levelObject);
 
-	testStateObject = AddStateObjectToWorld(Vector3(0, 10, 0));
+	// this kind of matches the blender geo nodes setup, not like I intend to change it anyway
+	const int gridSize = 6;
+	const float groundSize = 160.0f;
+	const float buildingSpacing = groundSize / (gridSize + 1);
+	const float buildingWidth = buildingSpacing * 0.5f;
+	const float buildingHeight = 50.0f;
 
-	//InitMixedGridWorld(10, 10, 5, 5);
-	InitDefaultFloor();
+	// floor
+	AddEmptyCollider(Vector3(0, -1, 0), Vector3(groundSize, 2, groundSize));
 
-	InitGameExamples();
+	// walls
+	for (int i = 0; i < 4; i++) {
+		Matrix3 rot = Quaternion::RotationMatrix<Matrix3>(Quaternion::AxisAngleToQuaterion(Vector3(0, 1, 0), 90 * i));
+		AddEmptyCollider(rot * Vector3(0, 50, groundSize / 2 + 1), Vector3(i % 2 == 0 ? groundSize : 2, 100, i % 2 == 0 ? 2: groundSize));
+	}
+
+	// buildings
+	const float baseOffset = buildingSpacing * (gridSize - 1) / 2;
+	for (int i = 0; i < gridSize; i++) {
+		for (int j = 0; j < gridSize; j++) {
+			AddEmptyCollider(Vector3(i * buildingSpacing - baseOffset, buildingHeight / 2, j * buildingSpacing - baseOffset), Vector3(buildingWidth, buildingHeight, buildingWidth));
+		}
+	}
+}
+
+GameObject* TutorialGame::AddEmptyCollider(const Vector3& position, Vector3 dimensions, float inverseMass) {
+	GameObject* o = new GameObject("Object");
+	o->GetTransform().SetPosition(position);
+	AABBVolume* vol = new AABBVolume(dimensions * 0.5f);
+	o->SetBoundingVolume(vol);
+	PhysicsObject* phys = new PhysicsObject(o->GetTransform(), vol);
+	phys->SetInverseMass(inverseMass);
+	o->SetPhysicsObject(phys);
+	world.AddGameObject(o);
+	return o;
 }
 
 /*
@@ -420,12 +467,12 @@ GameObject* TutorialGame::AddSphereToWorld(const Vector3& position, float radius
 GameObject* TutorialGame::AddCubeToWorld(const Vector3& position, Vector3 dimensions, float inverseMass) {
 	GameObject* cube = new GameObject();
 
-	AABBVolume* volume = new AABBVolume(dimensions);
+	AABBVolume* volume = new AABBVolume(dimensions * 0.5f);
 	cube->SetBoundingVolume(volume);
 
 	cube->GetTransform()
 		.SetPosition(position)
-		.SetScale(dimensions * 2.0f);
+		.SetScale(dimensions);
 
 	cube->SetRenderObject(new RenderObject(cube->GetTransform(), cubeMesh, checkerMaterial));
 	cube->SetPhysicsObject(new PhysicsObject(cube->GetTransform(), cube->GetBoundingVolume()));
@@ -466,11 +513,12 @@ GameObject* TutorialGame::AddPlayerToWorld(const Vector3& position) {
 }
 
 GameObject* TutorialGame::AddPlayerVehicleToWorld(const Vector3& position) {
-	float meshSize = 2.0f;
+	float meshSize = 1.0f;
 	float inverseMass = 0.5f;
 
 	GameObject* player = new GameObject();
-	AABBVolume* volume = new AABBVolume(Vector3(2.26f, 2.58f, 4.87f));
+	//OBBVolume* volume = new OBBVolume(Vector3(1.13f, 1.29f, 2.435f));
+	SphereVolume* volume = new SphereVolume(1.29f);
 
 	player->SetBoundingVolume(volume);
 
@@ -491,7 +539,7 @@ GameObject* TutorialGame::AddPlayerVehicleToWorld(const Vector3& position) {
 }
 
 GameObject* TutorialGame::AddEnemyToWorld(const Vector3& position) {
-	float meshSize = 2.0f;
+	float meshSize = 1.0f;
 	float inverseMass = 0.5f;
 
 	GameObject* character = new GameObject();
@@ -569,15 +617,15 @@ StateGameObject* TutorialGame::AddStateObjectToWorld(const Vector3& position) {
 }
 
 void TutorialGame::InitDefaultFloor() {
-	AddFloorToWorld(Vector3(0, -20, 0));
+	AddFloorToWorld(Vector3(0, -1, 0));
 }
 
 void TutorialGame::InitGameExamples() {
-	AddPlayerToWorld(Vector3(0, 5, 0));
+	//AddPlayerToWorld(Vector3(0, 5, 0));
 	playerVehicleObject = AddPlayerVehicleToWorld(Vector3(15, 5, 0));
 	LockCameraToObject(playerVehicleObject);
 
-	AddEnemyToWorld(Vector3(30, 5, 0));
+	//AddEnemyToWorld(Vector3(30, 5, 0));
 	AddEnemyVehicleToWorld(Vector3(45, 5, 0));
 }
 
@@ -718,7 +766,7 @@ bool TutorialGame::SelectObject() {
 		}
 	}
 	else {
-		//Debug::Print("Press Q to change to select mode!", Vector2(5, 85));
+		Debug::Print("Press Q to change to select mode!", Vector2(5, 85));
 	}
 	return false;
 }
